@@ -1,0 +1,35 @@
+{
+  "name": "poste",
+  "version": "1.0.0",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc",
+    "dev": "wrangler dev",
+    "bench": "tsx bench/request-counts.ts",
+    "deploy": "wrangler deploy"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tokutake/poste.git"
+  },
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/tokutake/poste/issues"
+  },
+  "homepage": "https://github.com/tokutake/poste#readme",
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261214.1",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
+  },
+  "dependencies": {
+    "aws4fetch": "^1.0.20"
+  },
+  "type": "module"
+}
