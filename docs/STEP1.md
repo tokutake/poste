@@ -68,11 +68,32 @@ What this says:
 - Under `wrangler dev` (workerd with local R2): create/insert/select/duplicate-key over HTTP,
   data survives a server restart (open costs 2 GETs), and the R2 binding rejects a second
   conditional create.
+- **Real R2, through the Workers binding** (1 Jan 2027, `bench/r2-binding-probe.js`): a
+  temporary Worker ran a SQLite Durable Object with `locationHint: "apac"` against a bucket
+  with the APAC location hint, the same shape as the shard DO. Results:
+  - Conditional create (`onlyIf: { etagDoesNotMatch: "*" }`): the first put succeeds, the
+    second returns `null`, and the object keeps the first body.
+  - Ten writers racing to create the same key: exactly one succeeds, the other nine get `null`,
+    no errors. Manifest fencing holds on real R2.
+  - Latency from the DO, in ms (20 samples each, so the max stands in for p99):
+
+    | Operation | p50 | max |
+    | --- | --- | --- |
+    | Manifest-sized conditional PUT | 118 | 486 |
+    | 256 KiB segment PUT | 184 | 550 |
+    | 256 KiB segment GET | 56 | 1,281 |
+    | GET of a missing key (10 samples) | 28 | 32 |
+
+  What this means: a flush (one segment PUT, then the manifest PUT) takes roughly 0.3 s at the
+  median and can approach 1 s, which is fine because writes are acknowledged from the WAL, not
+  from R2. A cold-cache read pays about 56 ms for a segment GET, with occasional spikes past
+  1 s, so keeping the working set in the DO cache matters.
 
 ## Not verified yet
 
-- Real latency and conditional-write support on actual R2, S3 or MinIO. Run
-  `bench/conditional-put.ts` and the bench with `BACKEND=s3` against each target.
+- R2's S3 API path (`STORAGE_BACKEND=s3`) against real R2, and AWS S3 or MinIO. Cloudflare's
+  R2 documentation lists `If-None-Match: *` as supported on PutObject; run
+  `bench/conditional-put.ts` with `BACKEND=s3` before relying on any S3 target.
 - Behaviour under concurrent load in a deployed DO (throughput ceiling of one shard).
 
 ## Known limits
